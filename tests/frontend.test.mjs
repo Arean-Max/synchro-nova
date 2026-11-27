@@ -969,3 +969,20 @@ test("Optimized Assets: preview image references use high-efficiency WebP", asyn
   const holoHtml = renderColorPage({ color: {} }, { colorPreviewMode: "holo" }, t);
   assert.ok(holoHtml.includes("blackholo.webp"), "Holo mode must use blackholo.webp");
 });
+
+test("Splash Screen: early script included, tabindex set, and fast dismiss supported", async () => {
+  const fs = await import("fs");
+  const path = await import("path");
+  const htmlContent = fs.readFileSync(path.resolve("src/index.html"), "utf-8");
+  assert.ok(htmlContent.includes('<script src="./early-splash.js"></script>'), "index.html must include early-splash.js");
+  assert.ok(htmlContent.includes('id="intro-splash-screen" class="intro-splash-screen splash-animate" tabindex="0"'), "Splash screen must have tabindex=0");
+
+  const earlyScript = fs.readFileSync(path.resolve("src/early-splash.js"), "utf-8");
+  assert.ok(earlyScript.includes("__SYNCHRO_SPLASH_DISMISSED"), "early-splash must manage __SYNCHRO_SPLASH_DISMISSED");
+  assert.ok(earlyScript.includes("addEventListener"), "early-splash must attach keyboard and click listeners");
+
+  const splash = await import("../src/app/ui/splash.js");
+  assert.strictEqual(typeof splash.runIntroSplash, "function", "runIntroSplash must be a function");
+  assert.strictEqual(typeof splash.finishIntroSplash, "function", "finishIntroSplash must be a function");
+  assert.strictEqual(typeof splash.isSplashActive, "function", "isSplashActive must be a function");
+});
