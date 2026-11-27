@@ -20,6 +20,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessibility & focus**: improved keyboard navigation, `:focus-visible` styling, and control affordance across all settings.
 
 ### Fixed
+- **Startup splash freeze (infinite "Checking for updates...") and key skip responsiveness**:
+  - Integrated standalone early execution script `early-splash.js` in `index.html`, capturing user skip interactions before heavy deferred module evaluation.
+  - Added `tabindex="0"` to the splash screen alongside immediate `window.focus()` and `splash.focus()` calls, ensuring WebView2 receives input focus and dismisses the splash instantly upon pressing any key (`Esc`, `Space`, `Enter`, etc.) or clicking from the very first frame.
+  - Applied a strict 2000ms client-side timeout (`Promise.race`) on startup update checking: offline, throttled (HTTP 403), or slow GitHub API connections never stall the user on "Checking for updates...", gracefully fading out the splash and continuing non-blockingly in the background.
+  - Optimized Rust native `curl` timeouts (`--connect-timeout 4`, `--max-time 6` for release info and 3/5s for SHA manifests), eliminating worker thread starvation on network faults.
+  - Reduced splash safety timeout from 7 seconds to 3 seconds.
 - **Mouse wheel scroll freeze loop (0.5s freeze)**: resolved root cause resize event recursion (`window.dispatchEvent("resize")`) and native focus loops on window restore from tray. Mouse wheel scrolling now operates smoothly, freely, and continuously on all pages, panels, and modals.
 - **Language dropdown synchronization (two-click bug)**: invalidated stale template cache in layout router; language changes now take effect immediately on the first click.
 - **Security hardening & path traversal fix**: sanitized updater staging directory generation (`get_staging_dir`) against special characters and relative path traversal sequences.

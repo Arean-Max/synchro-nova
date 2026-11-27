@@ -767,8 +767,17 @@ async function handleStartupUpdateCheck() {
   let checkSkipped = false;
 
   try {
-    const res = await invokeCommand("check_for_updates");
-    if (checkSkipped) return;
+    // Strict client-side timeout of 2000ms for startup splash check so app never hangs
+    const checkTimeoutPromise = new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("Startup update check timeout")), 2000)
+    );
+
+    const res = await Promise.race([
+      invokeCommand("check_for_updates"),
+      checkTimeoutPromise
+    ]);
+
+    if (checkSkipped || (typeof window !== "undefined" && window.__SYNCHRO_SPLASH_DISMISSED)) return;
     if (!res) {
       throw new Error("No response from update service");
     }
@@ -878,13 +887,17 @@ async function handleStartupUpdateCheck() {
       showSplashChecking(t("statusUpToDate") || t("latestVersionInstalled") || "Latest version installed", true);
       setTimeout(() => {
         if (!checkSkipped) finishIntroSplash();
-      }, 650);
+      }, 500);
     }
   } catch (err) {
-    console.warn("Startup update check failed:", err);
-    if (!checkSkipped) {
-      finishIntroSplash(400);
+    console.warn("Startup update check failed or timed out:", err);
+    if (!checkSkipped && !(typeof window !== "undefined" && window.__SYNCHRO_SPLASH_DISMISSED)) {
+      finishIntroSplash(200);
     }
+    // Opportunistically run update check in the background non-blockingly
+    setTimeout(() => {
+      checkForUpdates(false);
+    }, 1200);
   }
 }
 
@@ -2885,7 +2898,8 @@ async function boot() {
   document.body.classList.toggle("no-animations", shouldDisableAnim);
 
   invokeCommand("consume_intro_splash").catch(() => false);
-  const showSplash = !shouldDisableAnim && !appState.settings?.disableSplash;
+  const isSplashDismissed = typeof window !== "undefined" && Boolean(window.__SYNCHRO_SPLASH_DISMISSED);
+  const showSplash = !shouldDisableAnim && !appState.settings?.disableSplash && !isSplashDismissed;
   if (showSplash) {
     runIntroSplash({
       onManualDownload: () => {
@@ -2894,6 +2908,10 @@ async function boot() {
     });
     handleStartupUpdateCheck();
   } else {
+    if (typeof window !== "undefined" && typeof window.__dismissEarlySplash === "function") {
+      window.__dismissEarlySplash();
+    }
+    finishIntroSplash(0, true);
     checkForUpdates(false);
   }
 
