@@ -166,6 +166,9 @@ export function updateSplashUpdater(options = {}) {
 function doFinishSplash() {
   if (splashFinished) return;
   splashFinished = true;
+  if (typeof window !== "undefined") {
+    window.__SYNCHRO_SPLASH_DISMISSED = true;
+  }
 
   if (autoTimeout) {
     clearTimeout(autoTimeout);
@@ -187,10 +190,12 @@ function doFinishSplash() {
 
   if (keyListener) {
     window.removeEventListener("keydown", keyListener, true);
+    document.removeEventListener("keydown", keyListener, true);
     keyListener = null;
   }
   if (clickListener) {
     splash.removeEventListener("click", clickListener, true);
+    window.removeEventListener("click", clickListener, true);
     clickListener = null;
   }
 
@@ -230,8 +235,13 @@ export function runIntroSplash(options = {}) {
 
   let splash = document.getElementById("intro-splash-screen");
 
-  if (skipAnimation || document.body.classList.contains("no-animations")) {
+  if (
+    (typeof window !== "undefined" && window.__SYNCHRO_SPLASH_DISMISSED) ||
+    skipAnimation ||
+    (typeof document !== "undefined" && document.body && document.body.classList.contains("no-animations"))
+  ) {
     if (splash) splash.remove();
+    splashFinished = true;
     if (typeof onFinish === "function") onFinish();
     return;
   }
@@ -325,17 +335,22 @@ export function runIntroSplash(options = {}) {
   };
 
   keyListener = function onKeyDown(e) {
-    if (e.key === "Escape" || e.key === " " || e.key === "Enter") {
-      // Prevent accidental key dismiss while downloading
-      if (isDownloadingUpdate) return;
-      e.preventDefault();
-      e.stopPropagation();
-      doFinishSplash();
-    }
+    // Prevent accidental key dismiss while downloading
+    if (isDownloadingUpdate) return;
+    e.preventDefault();
+    e.stopPropagation();
+    doFinishSplash();
   };
 
+  try {
+    if (typeof window !== "undefined") window.focus();
+    if (splash && typeof splash.focus === "function") splash.focus();
+  } catch (_) {}
+
   splash.addEventListener("click", clickListener, true);
+  window.addEventListener("click", clickListener, true);
   window.addEventListener("keydown", keyListener, true);
+  document.addEventListener("keydown", keyListener, true);
 
   const img = splash.querySelector(".intro-splash-logo-img");
   const launchAnim = () => {
@@ -353,10 +368,10 @@ export function runIntroSplash(options = {}) {
     img.onerror = launchAnim;
   }
 
-  // Safety fallback ONLY if no download ever starts: after 7s finish smoothly
+  // Safety fallback ONLY if no download ever starts: after 3s finish smoothly
   autoTimeout = setTimeout(() => {
     if (!isDownloadingUpdate) {
       doFinishSplash();
     }
-  }, 7000);
+  }, 3000);
 }

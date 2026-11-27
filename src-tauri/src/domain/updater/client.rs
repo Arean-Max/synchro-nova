@@ -222,9 +222,9 @@ pub fn fetch_remote_manifest_hash(manifest_url: &str, target_filename: &str) -> 
         "-s",
         "-L",
         "--connect-timeout",
-        "10",
+        "3",
         "--max-time",
-        "15",
+        "5",
         manifest_url,
     ]);
     #[cfg(target_os = "windows")]
@@ -290,9 +290,9 @@ pub fn fetch_latest_release_info() -> Result<UpdateCheckResult, String> {
         "-s",
         "-L",
         "--connect-timeout",
-        "15",
+        "4",
         "--max-time",
-        "30",
+        "6",
         "-H",
         "User-Agent: Synchro-Nova-AutoUpdater",
         "-H",
