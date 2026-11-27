@@ -20,6 +20,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Accessibility & focus**: improved keyboard navigation, `:focus-visible` styling, and control affordance across all settings.
 
 ### Fixed
+- **Authentic AMD GPU brand logo**:
+  - Replaced the broken generic geometric placeholder with the official AMD corporate logotype and chevron arrow mark.
+  - In the Black Holo toggle card and device characteristics, the AMD GPU icon now renders in authentic AMD Red with correct aspect ratio and subtle glow.
 - **Startup splash freeze (infinite "Checking for updates...") and key skip responsiveness**:
   - Integrated standalone early execution script `early-splash.js` in `index.html`, capturing user skip interactions before heavy deferred module evaluation.
   - Added `tabindex="0"` to the splash screen alongside immediate `window.focus()` and `splash.focus()` calls, ensuring WebView2 receives input focus and dismisses the splash instantly upon pressing any key (`Esc`, `Space`, `Enter`, etc.) or clicking from the very first frame.

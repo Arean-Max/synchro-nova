@@ -986,3 +986,19 @@ test("Splash Screen: early script included, tabindex set, and fast dismiss suppo
   assert.strictEqual(typeof splash.finishIntroSplash, "function", "finishIntroSplash must be a function");
   assert.strictEqual(typeof splash.isSplashActive, "function", "isSplashActive must be a function");
 });
+
+test("Vendor Logos: AMD GPU vendor icon renders authentic AMD brand logotype and arrow mark", async () => {
+  const { renderGpuVendorIcon } = await import("../src/app/features/color/page.js");
+  const amdIcon = renderGpuVendorIcon("amd");
+  assert.ok(amdIcon.includes('holo-gpu-icon amd'), "Must have holo-gpu-icon amd class");
+  assert.ok(amdIcon.includes('title="AMD Radeon"'), "Must have AMD Radeon title");
+  assert.ok(amdIcon.includes('M18.324 9.137'), "Must include authentic AMD arrow mark");
+  assert.ok(amdIcon.includes('M2 9.52'), "Must include authentic AMD letterforms");
+  assert.ok(!amdIcon.includes('M22.002 2l-7.002'), "Must not use broken generic jagged cut shape");
+
+  const nvidiaIcon = renderGpuVendorIcon("nvidia");
+  assert.ok(nvidiaIcon.includes('holo-gpu-icon nvidia'), "NVIDIA icon must be supported");
+
+  const intelIcon = renderGpuVendorIcon("intel");
+  assert.ok(intelIcon.includes('holo-gpu-icon intel'), "Intel icon must be supported");
+});
